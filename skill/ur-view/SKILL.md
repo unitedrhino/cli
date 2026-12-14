@@ -117,12 +117,10 @@ CLI 当前组件快照包含 **81 项**，涵盖面板注册组件及存量画�
 
 完整清单（key/chartKey/chartFrame/IoT 支持矩阵/适用场景）见 **[references/components.md](references/components.md)**。
 
-## 3D 场景页接入案例（EmbedPage 内嵌页面，数字孪生）
+## 摄像头与三维场景接入
 
-见 [references/embed-page-3d-case.md](references/embed-page-3d-case.md) ——
-自研/AI 生成 three.js 场景页 zip 托管上传（upload-zip）、EmbedPage 画布接入与锚点批量绑定、
-封面补录（goView/projectIndexImage）、agent-browser 验证与缓存/代理排障。
-完整方法论与可复用案例包在 saas 主仓 `docs/大屏/功能说明/内嵌页面组件/`。
+摄像头 / NVR 从现场接入平台、绑定项目并在大屏播放，见[接入与验收](references/camera-integration.md)。
+三维页面打包、上传、绑定、封面与排障见[EmbedPage 案例](references/embed-page-3d-case.md)；案例包在 saas 主仓 `docs/大屏/功能说明/内嵌页面组件/`。
 
 ## DWG 一次图 → 3D 组态图案例（离线复原）
 

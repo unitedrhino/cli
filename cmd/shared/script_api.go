@@ -338,6 +338,9 @@ func runScriptUpsert(ctx context.Context, action string, requireID bool, args []
 			idSet = true
 			i = next
 		case "--script":
+			if !requireID {
+				return scriptFlagError(stderr, fmt.Errorf("create 接口使用服务端内置脚本模板，请创建后使用 update --id <ID> --script-file <文件> 设置自定义脚本"))
+			}
 			value, next, err := takeScriptFlagValue(args, i, opt)
 			if err != nil {
 				return scriptFlagError(stderr, err)
@@ -346,6 +349,9 @@ func runScriptUpsert(ctx context.Context, action string, requireID bool, args []
 			scriptValueSet = true
 			i = next
 		case "--script-file":
+			if !requireID {
+				return scriptFlagError(stderr, fmt.Errorf("create 接口使用服务端内置脚本模板，请创建后使用 update --id <ID> --script-file <文件> 设置自定义脚本"))
+			}
 			value, next, err := takeScriptFlagValue(args, i, opt)
 			if err != nil {
 				return scriptFlagError(stderr, err)
@@ -364,6 +370,9 @@ func runScriptUpsert(ctx context.Context, action string, requireID bool, args []
 				continue
 			}
 			if field, ok := scriptUpsertIntFields[opt]; ok {
+				if requireID && (field == "triggerDir" || field == "triggerTimer") {
+					return scriptFlagError(stderr, fmt.Errorf("update 不支持修改 triggerDir/triggerTimer（以创建时配置为准）"))
+				}
 				value, next, err := parseScriptIntFlag(args, i, opt)
 				if err != nil {
 					return scriptFlagError(stderr, err)
@@ -562,6 +571,12 @@ func runScriptDebug(ctx context.Context, args []string, stdout, stderr io.Writer
 	for _, field := range []string{"triggerDir", "triggerTimer", "script", "req"} {
 		if _, ok := body[field]; !ok {
 			return scriptFlagError(stderr, fmt.Errorf("%s 是必填字段（可通过对应选项或 --body 提供）", field))
+		}
+	}
+	// 与服务端调试参数合同保持一致：up-after 分支必须同时提供 Req 与 Resp。
+	if fmt.Sprint(body["triggerDir"]) == "1" && fmt.Sprint(body["triggerTimer"]) == "2" {
+		if _, ok := body["resp"]; !ok {
+			return scriptFlagError(stderr, fmt.Errorf("triggerDir=1 且 triggerTimer=2（上行后处理）时必须提供 resp（可用 --resp、--resp-file 或 --body 提供）"))
 		}
 	}
 
@@ -939,10 +954,13 @@ func printScriptUpsertHelp(w io.Writer, action string) {
 	fmt.Fprintln(w, "  --body-file string        从文件读取完整请求体 JSON")
 	fmt.Fprintln(w, "  --name string             脚本名称")
 	fmt.Fprintln(w, "  --desc string             描述")
-	fmt.Fprintln(w, "  --script string           脚本内容（yaegi Go 脚本）")
-	fmt.Fprintln(w, "  --script-file string      从文件读取脚本内容（与 --script 二选一）")
-	fmt.Fprintln(w, "  --trigger-dir string      触发方向: 1=上行 2=下行")
-	fmt.Fprintln(w, "  --trigger-timer string    触发时机: 1=前处理 2=后处理")
+	if action == "create" {
+		fmt.Fprintln(w, "  --trigger-dir string      触发方向: 1=上行 2=下行")
+		fmt.Fprintln(w, "  --trigger-timer string    触发时机: 1=前处理 2=后处理")
+	} else {
+		fmt.Fprintln(w, "  --script string           脚本内容（yaegi Go 脚本）")
+		fmt.Fprintln(w, "  --script-file string      从文件读取脚本内容（与 --script 二选一）")
+	}
 	fmt.Fprintln(w, "  --trigger-handle string   触发 handle，如 thing/ota/config")
 	fmt.Fprintln(w, "  --trigger-type string     触发类型，如 property/event/action")
 	fmt.Fprintln(w, "  --status string           状态值")
@@ -950,13 +968,18 @@ func printScriptUpsertHelp(w io.Writer, action string) {
 	fmt.Fprintln(w, "  -j, --json                输出完整 JSON 响应")
 	fmt.Fprintln(w, "")
 	fmt.Fprintln(w, "字段选项与 --body/--body-file 合并，显式选项覆盖请求体中的同名字段。")
+	if action == "create" {
+		fmt.Fprintln(w, "创建接口会写入服务端内置脚本模板；自定义脚本请在创建后通过 update --id <ID> --script-file <文件> 设置。")
+	} else {
+		fmt.Fprintln(w, "更新接口不修改 triggerDir/triggerTimer（以创建时配置为准）。")
+	}
 }
 
 // printScriptDebugHelp 输出协议脚本调试帮助。
 func printScriptDebugHelp(w io.Writer) {
 	fmt.Fprintln(w, "Usage: ur things script debug [options]")
 	fmt.Fprintln(w, "")
-	fmt.Fprintln(w, "必填字段: triggerDir、triggerTimer、script、req")
+	fmt.Fprintln(w, "必填字段: triggerDir、triggerTimer、script、req；triggerDir=1 且 triggerTimer=2（上行后处理）时 resp 也必填")
 	fmt.Fprintln(w, "")
 	fmt.Fprintln(w, "Options:")
 	fmt.Fprintln(w, "  --body string             完整调试请求体 JSON（与 --body-file 二选一）")
@@ -967,8 +990,8 @@ func printScriptDebugHelp(w io.Writer) {
 	fmt.Fprintln(w, "  --script-file string      从文件读取脚本内容（与 --script 二选一）")
 	fmt.Fprintln(w, "  --req string              模拟请求消息 PublishMsg JSON（与 --req-file 二选一）")
 	fmt.Fprintln(w, "  --req-file string         从文件读取模拟请求消息 JSON")
-	fmt.Fprintln(w, "  --resp string             可选模拟响应消息 PublishMsg JSON（与 --resp-file 二选一）")
-	fmt.Fprintln(w, "  --resp-file string        从文件读取模拟响应消息 JSON")
+	fmt.Fprintln(w, "  --resp string             模拟响应消息 PublishMsg JSON（上行后处理时必填，与 --resp-file 二选一）")
+	fmt.Fprintln(w, "  --resp-file string        从文件读取模拟响应消息 JSON（上行后处理时必填）")
 	fmt.Fprintln(w, "  -j, --json                输出完整 JSON 响应")
 	fmt.Fprintln(w, "")
 	fmt.Fprintln(w, "Example:")

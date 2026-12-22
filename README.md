@@ -465,17 +465,24 @@ ur things script template down-after          # 下行后处理模板
 ur things script validate /tmp/script.go      # 校验协议脚本
 ```
 
-服务端脚本管理与调试（需 `--app iot` 上下文，支持 `--body` / `--body-file`）：
+服务端脚本管理与调试（需 `--app iot` 上下文与管理员权限，支持 `--body` / `--body-file`）：
 
 ```bash
 ur --app iot things script get-list --name mqtt --trigger-dir 1 --json
 ur --app iot things script get-one --id 12
-ur --app iot things script create --name mqtt --script-file /tmp/script.go \
+
+# 创建时服务端写入内置模板；自定义脚本通过 update 设置，且 triggerDir/triggerTimer 创建后不可更新
+ur --app iot things script create --name mqtt \
   --trigger-dir 1 --trigger-timer 1 --trigger-handle thing --trigger-type property --status 1
+ur --app iot things script update --id 12 --script-file /tmp/script.go
 ur --app iot things script update --id 12 --status 2
 ur --app iot things script delete --id 12
+
+# 调试：before/after-down 需 req；up-after（triggerDir=1 且 triggerTimer=2）还需 resp
 ur --app iot things script debug --trigger-dir 1 --trigger-timer 1 \
   --script-file /tmp/script.go --req-file /tmp/req.json
+ur --app iot things script debug --trigger-dir 1 --trigger-timer 2 \
+  --script-file /tmp/up_after.go --req-file /tmp/req.json --resp-file /tmp/resp.json
 ur --app iot things script batch-export --ids 1,2 --json
 ur --app iot things script batch-import --scripts-file '<OSS ZIP 地址>'
 ```

@@ -37,7 +37,7 @@ func TestScriptCommandHelpUsesNestedPaths(t *testing.T) {
 	}
 }
 
-// TestScriptCreateMergesBodyAndFlags 验证脚本创建时字段选项覆盖请求体、脚本文件按原文读取，
+// TestScriptCreateMergesBodyAndFlags 验证脚本创建时字段选项覆盖请求体，
 // 且 `,string` 数值字段统一按字符串发送。
 func TestScriptCreateMergesBodyAndFlags(t *testing.T) {
 	var got map[string]any
@@ -55,18 +55,11 @@ func TestScriptCreateMergesBodyAndFlags(t *testing.T) {
 	defer server.Close()
 	setDeviceCommandTestEnv(t, server.URL)
 
-	scriptFile := filepath.Join(t.TempDir(), "script.go")
-	scriptContent := "import \"log\"\nfunc Handle() {}\n"
-	if err := os.WriteFile(scriptFile, []byte(scriptContent), 0644); err != nil {
-		t.Fatal(err)
-	}
-
 	var stdout, stderr bytes.Buffer
 	code := runScript([]string{
 		"create",
 		"--body", `{"name":"旧名称","desc":"保留描述"}`,
 		"--name", "新名称",
-		"--script-file", scriptFile,
 		"--trigger-dir", "1",
 		"--trigger-timer", "2",
 		"--trigger-handle", "thing",
@@ -84,9 +77,6 @@ func TestScriptCreateMergesBodyAndFlags(t *testing.T) {
 	if got["name"] != "新名称" || got["desc"] != "保留描述" {
 		t.Fatalf("body=%#v", got)
 	}
-	if got["script"] != scriptContent {
-		t.Fatalf("script=%#v", got["script"])
-	}
 	for field, want := range map[string]string{
 		"triggerDir": "1", "triggerTimer": "2", "status": "1",
 		"triggerHandle": "thing", "triggerType": "property", "tenantCode": "tenant-a",
@@ -94,6 +84,38 @@ func TestScriptCreateMergesBodyAndFlags(t *testing.T) {
 		if got[field] != want {
 			t.Fatalf("%s=%#v, want %q", field, got[field], want)
 		}
+	}
+}
+
+// TestScriptUpdateUsesScriptFile 验证更新脚本时从文件读取完整脚本内容并附带脚本 ID。
+func TestScriptUpdateUsesScriptFile(t *testing.T) {
+	var got map[string]any
+	var gotPath string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotPath = r.URL.Path
+		if err := json.NewDecoder(r.Body).Decode(&got); err != nil {
+			t.Errorf("decode body: %v", err)
+		}
+		_, _ = io.WriteString(w, `{"code":200,"data":null}`)
+	}))
+	defer server.Close()
+	setDeviceCommandTestEnv(t, server.URL)
+
+	scriptFile := filepath.Join(t.TempDir(), "script.go")
+	scriptContent := "import \"log\"\nfunc Handle() {}\n"
+	if err := os.WriteFile(scriptFile, []byte(scriptContent), 0644); err != nil {
+		t.Fatal(err)
+	}
+
+	code := runScript([]string{"update", "--id", "42", "--script-file", scriptFile, "--json"}, io.Discard, io.Discard)
+	if code != 0 {
+		t.Fatalf("exit=%d", code)
+	}
+	if gotPath != "/api/v1/things/protocol/script/update" {
+		t.Fatalf("path=%q", gotPath)
+	}
+	if got["id"] != "42" || got["script"] != scriptContent {
+		t.Fatalf("body=%#v", got)
 	}
 }
 
@@ -241,6 +263,9 @@ func TestScriptBatchAndValidation(t *testing.T) {
 		{"update", "--name", "缺 ID"},
 		{"device", "update", "--priority", "1"},
 		{"get-list", "--trigger-dir", "not-int"},
+		{"create", "--script-file", "/tmp/not-used.go"},
+		{"update", "--id", "1", "--trigger-timer", "2"},
+		{"debug", "--body", `{"triggerDir":"1","triggerTimer":"2","script":"func Handle(){}","req":{}}`},
 	} {
 		if code := runScript(args, io.Discard, io.Discard); code == 0 {
 			t.Fatalf("args %v 应返回参数错误", args)

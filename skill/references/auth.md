@@ -110,3 +110,13 @@ export UR_TOKEN='<Session Token>'
 | `tenant-code` | 企业代码 | 必须 |
 
 > 不要把 AK/SK 自签 JWT 填入 `UR_TOKEN`。`UR_TOKEN` 仅表示服务端颁发的 Session Token。
+
+## 云边管理（1700）OIDC 选企授权
+
+云边管理应用（`client_id=1700`）的浏览器 OAuth 授权必须由当前平台用户显式选择一个本人可用且已启用的企业，单企业也不预选；这与 CLI 的 Device Flow 不同。
+
+- 授权页先调用同源 `POST /oauth/prepare` 验证当前会话并展示账号；无有效会话时先显示账号密码登录，认证后列出该账号已启用成员关系且企业本身启用的企业，可切换账号重新认证。
+- 确认时通过 Redis 短时一次性授权事务（5 分钟）绑定原始 `client_id/redirect_uri/state/scope/response_type/nonce`，并再次校验登录令牌、成员关系和企业状态；密码和事务编号不得进入授权跳转 URL。
+- 企业隔离 OIDC 身份使用 `sub=headscale/v1/<base64url企业编码>/<平台用户ID>`、稳定 ASCII `preferred_username` 和空邮箱；同一平台账号在不同企业不合并 Headscale 用户或 ACL。
+- 仅当旧账号选择其历史上归属的原企业时，服务端才复用旧 legacy OIDC 身份（`sub=平台用户ID`、原用户名/邮箱），不得按客户端回传参数或猜测迁移旧绑定；选择其他企业使用企业隔离新身份。
+- 非 1700 客户端保持原 OIDC 登录、静默授权和可选 `tenant_code` 行为。

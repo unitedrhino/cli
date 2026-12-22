@@ -200,3 +200,20 @@ ur alarm rule evaluate-trigger --id 1,2
 ### 对应API
 
 - `POST /api/v1/things/alarm/info/evaluate-trigger`
+
+## 告警目标通用标签（target.tags）
+
+- 规则 `target` 支持可选 `tags`（`map<string,string>`），用于展示和追溯，**不参与告警评估、目标匹配或触发判断**；旧请求省略 `tags` 行为不变。
+- 约束：单个目标最多 32 个标签；标签键去除首尾空白后不能为空，键最多 128 个字符、值最多 512 个字符（按 Unicode 字符数）。不合法时创建/更新整条规则返回参数错误。
+- 创建/更新时把标签放在 `target.tags`，列表/详情回读保留原值。请求体片段：
+
+```json
+{
+  "target": {
+    "selectType": "fixed",
+    "productID": "66",
+    "devices": [{"deviceName": "meter-1"}],
+    "tags": {"line": "1号线", "owner": "配电房"}
+  }
+}
+```

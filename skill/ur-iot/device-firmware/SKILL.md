@@ -54,6 +54,8 @@ description: "Use when bringing a physical device onto 联犀 IoT from zero or m
   [全量 OTA](references/ota.md)，平台命令同时加载 `ur-ota`。
 - 联犀语音对话、表情、多轮、打断和当前设备控制：读
   [设备语音 AI](references/voice-ai.md)，平台配置同时加载 `ur-ai`。
+- 人际视频通话 P2P、TURN 中继回退与旧中继兼容：读
+  [Watcher 人际视频 P2P](references/watcher-human-call.md)。
 - 相机上传、`takePhoto`、图片输入、双击拍照和表情显示生命周期：读
   [设备拍照识图](references/photo-vision.md)，平台配置同时加载 `ur-ai`。
 - 故障定位：读 [分层排障](references/troubleshooting.md)。

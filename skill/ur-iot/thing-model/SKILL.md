@@ -200,6 +200,13 @@ description: "Use when generating, validating, or troubleshooting 联犀 IoT thi
 | array max | ≤1024，必须>0 |
 | array arrayInfo | 必填 |
 
+### 属性计算相关约束
+
+- 计算目标属性必须是 `int`/`float`、`mode="r"` 且 `isUseShadow=false`；不要设为可写或开启设备影子。
+- 已建模输入属性必须为数值类型；公式右侧允许直接引用未建模的当前报文变量（只从同设备、同时间组 `params` 读取，不读历史）。
+- 启用绑定的属性计算规则会保护其目标和已建模输入：不能删除/改名、改成非数值、改成可写或开启影子；未建模的同名变量如果新增物模型属性，只能新增为 `int`/`float`。
+- 计算目标由平台写入并进入标准属性链路，控制/查询下发会被拒绝，设备直报目标字段会被忽略。完整规则与 API 见 [属性计算操作参考](../ur-product/references/property-calc.md)。
+
 ## 实战案例
 
 ### 案例1：CJT188 水表

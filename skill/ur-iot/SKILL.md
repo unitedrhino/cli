@@ -1,6 +1,6 @@
 ---
 name: ur-iot
-description: "ur-iot — 联犀 SaaS 平台物联网总览。覆盖设备管理、产品管理、项目管理、场景联动、OTA升级、数据流转、告警管理。triggers: 物联网, IoT, 设备管理, 产品管理, 项目管理, 场景联动, OTA升级, 物模型, 协议网关"
+description: "ur-iot — 联犀 SaaS 平台物联网总览。覆盖设备管理、产品管理、项目管理、场景联动、OTA升级、数据流转、属性计算、告警管理。triggers: 物联网, IoT, 设备管理, 产品管理, 项目管理, 场景联动, OTA升级, 物模型, 协议网关, 属性计算, 计算公式, 差值计算"
 metadata:
   hermes:
     tags: [iot, device, product, project, ota, protocol, thing-model]
@@ -36,9 +36,12 @@ metadata:
 | **系统管理** | 应用/菜单、文件上传、Hook、批量聚合 | `ur-system` | `ur system` |
 | **物模型** | 物模型规范、TSL导入导出、Mock数据生成 | `thing-model` | `ur things schema` |
 | **协议脚本** | 协议网关、协议容器、协议脚本管理 | `protocol-script` | - |
+| **属性计算** | 只读属性公式规则、检查调试、产品/设备绑定与优先级编排 | `ur-product` | - |
 | **AI 工具** | AI 工具创建、发布、编排 | `ai-tool` | - |
 
 HTML 设备面板的本地开发、模拟运行和三层绑定见 [产品面板指南](ur-product/references/device-panel.md)。
+
+属性计算（公式规则、检查调试、绑定与统一执行顺序，暂无 Layer 2 CLI 时用 `ur api`）见 [属性计算操作参考](ur-product/references/property-calc.md)。
 
 ## 常用 CLI 命令速查
 
@@ -162,6 +165,15 @@ ur alarm event deal --id <eventID> --action acked
 4. **创建升级任务** → `ur api /api/v1/things/ota/firmware/job/create`
 5. **查看升级进度** → `ur api /api/v1/things/ota/firmware/device/get-list`
 
+### 工作流 4：属性计算
+
+1. **检查物模型** → `ur things schema get-list -p <productID>` 确认目标属性为只读 `int`/`float` 且关闭设备影子
+2. **检查公式** → `ur api /api/v1/things/calc/rule/check --body '{...}'`
+3. **报文试算** → `ur api /api/v1/things/calc/rule/debug --body '{...}'`
+4. **创建规则** → `ur api /api/v1/things/calc/rule/create --body '{...}'`
+5. **绑定产品/设备** → `ur api /api/v1/things/calc/rule/device/create --body '{...}'`
+6. **验证** → 查询绑定列表并等待下一次标准上报；完整参数、公式与幂等/回滚注意事项见 [属性计算操作参考](ur-product/references/property-calc.md)
+
 ## CLI 命令缺口
 
 以下高频功能暂无 Layer 2 CLI 命令，需使用 `ur api` 直接调用：
@@ -176,6 +188,8 @@ ur alarm event deal --id <eventID> --action acked
 | TSL 导入 | `/api/v1/things/product/schema/tsl-import` | thing-model |
 | 协议容器管理 | `/api/v1/things/protocol/container/install` | protocol-script |
 | 协议脚本调试 | `/api/v1/things/protocol/script/debug` | protocol-script |
+| 属性计算规则 | `/api/v1/things/calc/rule/*` | ur-product |
+| 属性计算绑定 | `/api/v1/things/calc/rule/device/*` | ur-product |
 | AI 工具创建 | `/api/v1/ai/tool/create` | ai-tool |
 
 > 完整 API 端点速查见各子域 `references/api/{domain}-all-endpoints.md`

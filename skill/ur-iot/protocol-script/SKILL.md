@@ -7,6 +7,8 @@ description: "Use when implementing, reviewing, or debugging Yaegi-based protoco
 
 协议脚本使用 **yaegi**（Go 解释器）引擎，允许在设备消息上行/下行的前后插入自定义 Go 脚本，实现协议转换、数据补充、联动触发等功能。
 
+> **简单数值计算先用属性计算**：已经进入标准 `report`/`packReport` 的数值换算、倍率、差值、上次有效值和条件保护，优先使用属性计算规则，不要为简单公式维护整段 Go 脚本。两者是独立功能，可同时绑定到产品/设备并按优先级统一编排：数字越小越先执行，同一优先级协议脚本先于属性计算。属性计算 API、公式与绑定步骤见 [属性计算操作参考](../ur-product/references/property-calc.md)。
+
 ## 触发模式与函数签名
 
 ### 1. 上行前处理 (UpBefore) — TriggerDir=1, TriggerTimer=1
@@ -178,85 +180,17 @@ if err == nil && len(ret.List) > 0 {
 }
 ```
 
-### 模式 6: 累计值差值计算（需要真实服务）
+### 模式 6: 累计值差值计算（优先使用属性计算）
 
-适用于电表、储能设备等需要从累计值计算增量的场景。
+标准 `report`/`packReport` 中需要从累计值计算增量时，优先创建属性计算规则，用 `latest(...)` 与三元条件实现，不在协议脚本里手工查询最新值。完整 API、试算和绑定流程见 [属性计算操作参考](../ur-product/references/property-calc.md)。
 
-```go
-import "log"
-import "context"
-import "deviceMsg"
-import "json"
-import "dm"
-import "utils"
+例如电表增量目标 `TotalEnergyChange`（小数位 2）可配置表达式：
 
-func Handle(ctx context.Context, req *deviceMsg.PublishMsg) *deviceMsg.PublishMsg {
-    var data map[string]any
-    err := json.Unmarshal(req.Payload, &data)
-    if err != nil {
-        return req
-    }
-    params, ok := data["params"].(map[string]any)
-    if !ok {
-        return req
-    }
-
-    // 定义差值计算字段映射: 源字段(累计值) -> 目标字段(变化量)
-    fields := map[string]string{
-        "Power_Discharge": "Power_Discharge_Chan",
-        "Power_Charge":    "Power_Charge_Chan",
-    }
-
-    // 收集需要查询的 DataID
-    var dataIDs []string
-    for src := range fields {
-        if _, exists := params[src]; exists {
-            dataIDs = append(dataIDs, src)
-        }
-    }
-    if len(dataIDs) == 0 {
-        return req
-    }
-
-    // 查询设备最新属性值
-    ret, err := dm.DeviceMsg.PropertyLatestGetList(ctx, &dm.PropertyLatestGetListReq{
-        ProductID:  req.ProductID,
-        DeviceName: req.DeviceName,
-        DataIDs:    dataIDs,
-    })
-    if err != nil {
-        log.Printf("查询历史属性失败: %v", err)
-        return req
-    }
-
-    // 构建历史值映射
-    oldValues := make(map[string]float64)
-    for _, item := range ret.List {
-        oldValues[item.DataID] = utils.ToFloat64(item.Value)
-    }
-
-    // 计算差值并写入
-    for src, dst := range fields {
-        if currVal, exists := params[src]; exists {
-            curr := utils.ToFloat64(currVal)
-            if old, has := oldValues[src]; has {
-                diff := curr - old
-                if diff < 0 {
-                    diff = 0 // 累计值不应出现负差值(设备可能重置)
-                }
-                params[dst] = int64(diff)
-            } else {
-                params[dst] = 0
-            }
-        }
-    }
-
-    req.Payload, _ = json.Marshal(data)
-    return req
-}
+```text
+latest(TotalEnergy) > 0 && TotalEnergy >= latest(TotalEnergy) ? TotalEnergy - latest(TotalEnergy) : 0
 ```
 
-**本地测试时**：由于 `dm` 包不可用，测试脚本中用硬编码的 `oldValues` 替代 `dm.DeviceMsg.PropertyLatestGetList` 查询。参考 `script_test.go` 中的 `TestScript_PowerDischargeDiff` 用例。
+旧值为 `0` 时输出 `0`，本次小于上次时归零，首次无历史时跳过。只有报文仍是自定义原始格式、需要跨设备逻辑或属性计算无法表达的复杂计算时，才在协议脚本中实现差值；必须用脚本查询历史值时仍可通过 `dm.DeviceMsg.PropertyLatestGetList` 获取。
 
 ### 模式 7: DTU 透传协议转换（packReport + SubDevices）
 

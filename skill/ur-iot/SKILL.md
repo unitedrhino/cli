@@ -36,6 +36,7 @@ metadata:
 | **系统管理** | 应用/菜单、文件上传、Hook、批量聚合 | `ur-system` | `ur system` |
 | **物模型** | 物模型规范、TSL导入导出、Mock数据生成 | `thing-model` | `ur things schema` |
 | **协议脚本** | 协议网关、协议容器、协议脚本管理 | `protocol-script` | - |
+| **音视频与视觉** | 摄像头/通道接入、实时预览、对讲、云录像、GB28181 设备录像、视觉算法模型与分析任务 | `ur-av` | - |
 | **AI 工具** | AI 工具创建、发布、编排 | `ai-tool` | - |
 
 HTML 设备面板的本地开发、模拟运行和三层绑定见 [产品面板指南](ur-product/references/device-panel.md)。
@@ -189,6 +190,7 @@ ur alarm event deal --id <eventID> --action acked
 - [ur-ota](ur-ota/SKILL.md)
 - [thing-model](thing-model/SKILL.md)
 - [protocol-script](protocol-script/SKILL.md)
+- [ur-av](ur-av/SKILL.md)
 - [scene-linkage](scene-linkage/SKILL.md)
 - [ur-device-analytics](ur-device-analytics/SKILL.md)
 - [ur-device-debug](ur-device-debug/SKILL.md)

@@ -120,6 +120,7 @@ metadata:
 | 企业用户管理 | 查询/创建/更新/删除企业用户 | [tenant-user.md](references/tenant-user.md) |
 | 邀请管理 | 邀请用户/发送邀请/邀请码/待处理邀请 | [tenant-invite.md](references/tenant-invite.md) |
 | 角色管理 | 查询/批量更新用户角色 | [tenant-role.md](references/tenant-role.md) |
+| 初始化模式与平台成员 | 单/多组织模式语义、计费配额边界、平台管理员跨企业企业与成员管理 | [tenant-mode-and-admin.md](references/tenant-mode-and-admin.md) |
 
 > 完整命令帮助：`ur tenant help`
 

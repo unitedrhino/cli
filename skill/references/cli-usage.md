@@ -223,13 +223,43 @@ ur scene validate /tmp/scene.json
 
 ## 协议脚本命令
 
+本地模板与校验：
+
 ```bash
-ur script template up-before
-ur script template up-after
-ur script template down-before
-ur script template down-after
-ur script validate /tmp/script.go
+ur things script template up-before
+ur things script template up-after
+ur things script template down-before
+ur things script template down-after
+ur things script validate /tmp/script.go
+ur things script validate - < /tmp/script.go
 ```
+
+服务端管理（需 `--app iot` 上下文；`ur things script <子命令> --help` 查看全部选项）：
+
+```bash
+ur --app iot things script get-list --name mqtt --json
+ur --app iot things script get-one --id <脚本ID> --json
+# 创建写入服务端内置模板；自定义脚本通过 update 设置，triggerDir/triggerTimer 创建后不可更新
+ur --app iot things script create --name mqtt \
+  --trigger-dir 1 --trigger-timer 1 --trigger-handle thing --trigger-type property --status 1
+ur --app iot things script update --id <脚本ID> --script-file /tmp/script.go
+ur --app iot things script update --id <脚本ID> --status 2
+ur --app iot things script delete --id <脚本ID>
+# 调试：before/down-after 需 req；up-after（triggerDir=1、triggerTimer=2）还需 resp
+ur --app iot things script debug --trigger-dir 1 --trigger-timer 1 \
+  --script-file /tmp/script.go --req-file /tmp/req.json
+ur --app iot things script debug --trigger-dir 1 --trigger-timer 2 \
+  --script-file /tmp/up_after.go --req-file /tmp/req.json --resp-file /tmp/resp.json
+ur --app iot things script batch-export --ids 1,2 --json
+ur --app iot things script batch-import --scripts-file '<OSS ZIP 地址>'
+ur --app iot things script device get-list --script-id <脚本ID> --json
+ur --app iot things script device create --trigger-src 1 --product-id <产品ID> \
+  --script-id <脚本ID> --priority 1 --status 1
+ur --app iot things script device update --id <绑定ID> --priority 2
+ur --app iot things script device delete --id <绑定ID>
+```
+
+所有服务端命令支持 `--json` 输出完整响应，支持 `--body` / `--body-file` 传入完整请求体；显式字段选项覆盖请求体中的同名字段。服务端操作需管理员权限；创建接口使用内置脚本模板，调试 up-after 必须提供 `resp`。
 
 ## Schema 与补全
 

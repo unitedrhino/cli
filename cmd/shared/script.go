@@ -1,6 +1,7 @@
 package shared
 
 import (
+	"context"
 	"fmt"
 	"go/parser"
 	"go/token"
@@ -11,25 +12,48 @@ import (
 
 // runScript 协议脚本相关命令
 //
-//	script validate <file>                校验协议脚本
 //	script template [up-before|up-after|down-before|down-after]  生成脚本模板
+//	script validate <file|->                                     校验协议脚本
+//	script get-list|get-one|create|update|delete                 脚本查询与管理
+//	script debug                                                 脚本调试
+//	script batch-export|batch-import                             批量导出与导入
+//	script device get-list|get-one|create|update|delete          产品/设备绑定管理
 func runScript(args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
-		fmt.Fprintln(stderr, "用法: script validate <file>                    # 校验协议脚本")
-		fmt.Fprintln(stderr, "       script template [up-before|up-after|down-before|down-after]  # 生成脚本模板")
+		printScriptHelp(stderr)
 		return 2
 	}
 
-	subCmd := args[0]
-	subArgs := args[1:]
-
-	switch subCmd {
+	ctx := context.Background()
+	switch args[0] {
 	case "validate":
-		return runScriptValidate(subArgs, stdout, stderr)
+		return runScriptValidate(args[1:], stdout, stderr)
 	case "template":
-		return runScriptTemplate(subArgs, stdout, stderr)
+		return runScriptTemplate(args[1:], stdout, stderr)
+	case "get-list":
+		return runScriptGetList(ctx, args[1:], stdout, stderr)
+	case "get-one":
+		return runScriptGetOne(ctx, args[1:], stdout, stderr)
+	case "create":
+		return runScriptCreate(ctx, args[1:], stdout, stderr)
+	case "update":
+		return runScriptUpdate(ctx, args[1:], stdout, stderr)
+	case "delete":
+		return runScriptDelete(ctx, args[1:], stdout, stderr)
+	case "debug":
+		return runScriptDebug(ctx, args[1:], stdout, stderr)
+	case "batch-export":
+		return runScriptBatchExport(ctx, args[1:], stdout, stderr)
+	case "batch-import":
+		return runScriptBatchImport(ctx, args[1:], stdout, stderr)
+	case "device":
+		return runScriptDevice(ctx, args[1:], stdout, stderr)
+	case "help", "--help", "-h":
+		printScriptHelp(stdout)
+		return 0
 	default:
-		fmt.Fprintf(stderr, "未知的 script 子命令: %s\n", subCmd)
+		fmt.Fprintf(stderr, "未知的 script 子命令: %s\n", args[0])
+		printScriptHelp(stderr)
 		return 2
 	}
 }
@@ -57,7 +81,7 @@ var handleSignatures = map[string]string{
 
 func runScriptValidate(args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
-		fmt.Fprintln(stderr, "用法: script validate <file>")
+		fmt.Fprintln(stderr, "用法: ur things script validate <file|->")
 		return 2
 	}
 
@@ -155,7 +179,7 @@ func extractImportPkg(line string) string {
 
 func runScriptTemplate(args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
-		fmt.Fprintln(stderr, "用法: script template [up-before|up-after|down-before|down-after]")
+		fmt.Fprintln(stderr, "用法: ur things script template [up-before|up-after|down-before|down-after]")
 		return 2
 	}
 

@@ -308,7 +308,21 @@ func iotFeatures() []Feature {
 			Description: "协议网关和协议脚本管理",
 			SubFeatures: []Feature{
 				{Name: "协议网关", Description: "协议网关管理（平台专属）", Authority: []string{"platform"}, APIs: []string{"/api/v1/things/protocol/gateway/get-list", "/api/v1/things/protocol/gateway/create"}},
-				{Name: "协议脚本", Description: "协议脚本管理", APIs: []string{"/api/v1/things/protocol/script/get-list", "/api/v1/things/protocol/script/create"}},
+				{Name: "协议脚本", Description: "协议脚本管理", APIs: []string{
+					"/api/v1/things/protocol/script/get-list",
+					"/api/v1/things/protocol/script/get-one",
+					"/api/v1/things/protocol/script/create",
+					"/api/v1/things/protocol/script/update",
+					"/api/v1/things/protocol/script/delete",
+					"/api/v1/things/protocol/script/debug",
+					"/api/v1/things/protocol/script/batch-import",
+					"/api/v1/things/protocol/script/batch-export",
+					"/api/v1/things/protocol/script/device/get-list",
+					"/api/v1/things/protocol/script/device/get-one",
+					"/api/v1/things/protocol/script/device/create",
+					"/api/v1/things/protocol/script/device/update",
+					"/api/v1/things/protocol/script/device/delete",
+				}},
 			},
 		},
 	}

@@ -365,26 +365,71 @@ func Handle(ctx context.Context, req *deviceMsg.PublishMsg) *deviceMsg.PublishMs
 
 ## CLI 工具
 
+协议脚本命令统一入口为 `ur things script`；服务端操作需带 `--app iot` 上下文。执行前可用 `ur things script <subcommand> --help` 查看完整选项。
+
 ### 生成脚本模板
 
 ```bash
-ur script template up-before    # 上行前处理模板
-ur script template up-after     # 上行后处理模板
-ur script template down-before  # 下行前处理模板
-ur script template down-after   # 下行后处理模板
+ur things script template up-before    # 上行前处理模板
+ur things script template up-after     # 上行后处理模板
+ur things script template down-before  # 下行前处理模板
+ur things script template down-after   # 下行后处理模板
 ```
 
 ### 校验脚本
 
 ```bash
-ur script validate /tmp/script.go
+ur things script validate /tmp/script.go
+ur things script validate - < /tmp/script.go
 ```
 
 ### 从物模型生成脚本框架
 
 ```bash
-ur model generate-script /tmp/model.json --mode property --output script.go
+ur things model generate-script /tmp/model.json --mode up-before --output script.go
 ```
+
+### 服务端脚本管理
+
+所有服务端命令均支持 `--json` 输出完整响应；`--body` 与 `--body-file` 可传入完整请求体，显式字段选项会覆盖请求体中的同名字段。
+
+```bash
+# 列表与详情（trigger-dir: 1=上行 2=下行；trigger-timer: 1=前处理 2=后处理）
+ur --app iot things script get-list --name mqtt --trigger-dir 1 --trigger-timer 1 --status 1 --json
+ur --app iot things script get-one --id <脚本ID> --json
+
+# 创建与更新：--script 与 --script-file 二选一
+ur --app iot things script create --name mqtt --desc "MQTT 上行脚本" \
+  --script-file /tmp/script.go --trigger-dir 1 --trigger-timer 1 \
+  --trigger-handle thing --trigger-type property --status 1
+ur --app iot things script update --id <脚本ID> --status 2
+
+# 删除
+ur --app iot things script delete --id <脚本ID>
+
+# 隔离环境调试（必填 triggerDir、triggerTimer、script、req；resp 可选）
+ur --app iot things script debug --trigger-dir 1 --trigger-timer 1 \
+  --script-file /tmp/script.go --req-file /tmp/req.json --json
+
+# 批量导出（返回 scriptsFile OSS 地址）与批量导入
+ur --app iot things script batch-export --ids <脚本ID1>,<脚本ID2> --json
+ur --app iot things script batch-import --scripts-file '<OSS ZIP 地址>'
+```
+
+### 产品/设备绑定管理
+
+`trigger-src`：1=产品级，2=设备级；绑定更新与删除使用绑定记录 `--id`。
+
+```bash
+ur --app iot things script device get-list --script-id <脚本ID> --with-script --json
+ur --app iot things script device get-one --id <绑定ID> --json
+ur --app iot things script device create --trigger-src 1 --product-id <产品ID> \
+  --script-id <脚本ID> --priority 1 --status 1
+ur --app iot things script device update --id <绑定ID> --priority 2 --status 1
+ur --app iot things script device delete --id <绑定ID>
+```
+
+调试消息 `req` / `resp` 为 `PublishMsg` JSON，字段格式与 `/api/v1/things/protocol/script/debug` 接口一致；可用 `--body-file` 传入完整请求体。
 
 ## 本地测试
 

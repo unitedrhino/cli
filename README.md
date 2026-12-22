@@ -62,7 +62,7 @@ ur --app iot generate-skills --output ./skills/ur-iot
 | `ur-ai` | AI 管理 — Agent 配置、告警管理 |
 | `scene-linkage` | 场景联动 — 规则模板生成与 JSON 校验（if/when/then） |
 | `thing-model` | 物模型 — 模板生成、JSON 校验、affordance 定义 |
-| `protocol-script` | 协议脚本 — yaegi 脚本模板、Go 代码校验 |
+| `protocol-script` | 协议脚本 — 模板校验、脚本 CRUD、调试、批量导入导出与产品/设备绑定 |
 
 ### Skills 多客户端分发
 
@@ -455,12 +455,39 @@ ur scene validate /tmp/scene.json      # 校验场景联动 JSON
 
 ### 协议脚本命令
 
+本地模板与校验（无需平台认证）：
+
 ```bash
-ur script template up-before           # 上行前处理模板
-ur script template up-after            # 上行后处理模板
-ur script template down-before         # 下行前处理模板
-ur script template down-after          # 下行后处理模板
-ur script validate /tmp/script.go      # 校验协议脚本
+ur things script template up-before           # 上行前处理模板
+ur things script template up-after            # 上行后处理模板
+ur things script template down-before         # 下行前处理模板
+ur things script template down-after          # 下行后处理模板
+ur things script validate /tmp/script.go      # 校验协议脚本
+```
+
+服务端脚本管理与调试（需 `--app iot` 上下文，支持 `--body` / `--body-file`）：
+
+```bash
+ur --app iot things script get-list --name mqtt --trigger-dir 1 --json
+ur --app iot things script get-one --id 12
+ur --app iot things script create --name mqtt --script-file /tmp/script.go \
+  --trigger-dir 1 --trigger-timer 1 --trigger-handle thing --trigger-type property --status 1
+ur --app iot things script update --id 12 --status 2
+ur --app iot things script delete --id 12
+ur --app iot things script debug --trigger-dir 1 --trigger-timer 1 \
+  --script-file /tmp/script.go --req-file /tmp/req.json
+ur --app iot things script batch-export --ids 1,2 --json
+ur --app iot things script batch-import --scripts-file '<OSS ZIP 地址>'
+```
+
+产品/设备绑定：
+
+```bash
+ur --app iot things script device get-list --script-id 12 --json
+ur --app iot things script device create --trigger-src 1 --product-id <产品ID> \
+  --script-id 12 --priority 1 --status 1
+ur --app iot things script device update --id 3 --priority 2
+ur --app iot things script device delete --id 3
 ```
 
 ### Schema 与补全

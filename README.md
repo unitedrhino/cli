@@ -453,6 +453,30 @@ ur scene template manual               # 手动触发场景模板
 ur scene validate /tmp/scene.json      # 校验场景联动 JSON
 ```
 
+### 设备流转命令
+
+从 v0.9.9 起，`ur things device-flow` 用于转发设备数据、平台告警和音视频事件。`ur flow` 仍用于流程审批。先用 `ur check --json` 确认当前企业、物联网应用和管理员权限，按需指定 `--app iot`。
+
+| 命令组 | 子命令 |
+| --- | --- |
+| `ur things device-flow rule` | `create`、`get-one`、`get-list`、`update`、`start`、`stop`、`delete`、`debug-run`、`get-debug-history` |
+| `ur things device-flow target` | `create`、`get-one`、`get-list`、`get-references`、`test`、`update`、`delete` |
+| `ur things device-flow monitor` | `summary`、`get-runs` |
+
+```bash
+# 先检查规则、接收方与引用，示例编号请替换为实际值。
+ur --app iot things device-flow rule get-list --page 1 --size 20 --json
+ur --app iot things device-flow target get-list --type http --json
+ur --app iot things device-flow target get-references --target-id 302 --json
+ur --app iot things device-flow rule get-one --rule-id 901 --json
+# 监控时间为毫秒，起点包含、终点不包含。
+ur --app iot things device-flow monitor summary --rule-id 901 --from 1796220000000 --to 1796223600000 --json
+```
+
+简单查询可以使用命令行选项。复杂配置用 `--body-file 文件名` 传入完整 JSON，或用 `--body-file -` 从标准输入读取。采用完整请求体时，不要再混用业务字段选项。ID、修订号、分页和时间范围在 JSON 中用十进制字符串，布尔值与业务数值保留原类型。接收方创建和更新请使用标准输入或受保护的文件，勿把凭证放在命令参数中。
+
+新建规则默认停用。修改前先核对 `revision` 与同步状态，配置去向时另取接收方的 `destinationRevision`。`debug-run` 仅预览，`target test` 会连接目标，启用后才处理新消息。停用期间不补发，结果未知时先到接收端核实。完整示例见[设备流转使用指南](https://doc.unitedrhino.com/use/device-flow/)。
+
 ### 协议脚本命令
 
 本地模板与校验（无需平台认证）：

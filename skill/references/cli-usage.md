@@ -261,6 +261,21 @@ ur --app iot things script device delete --id <绑定ID>
 
 所有服务端命令支持 `--json` 输出完整响应，支持 `--body` / `--body-file` 传入完整请求体；显式字段选项覆盖请求体中的同名字段。服务端操作需管理员权限；创建接口使用内置脚本模板，调试 up-after 必须提供 `resp`。
 
+## 设备流转（v0.9.9）
+
+`ur things device-flow {rule,target,monitor} <接口末段>` 覆盖 18 个管理接口：rule 的 create/get-one/get-list/update/start/stop/delete/debug-run/get-debug-history，target 的 create/get-one/get-list/get-references/test/update/delete，monitor 的 summary/get-runs。
+
+```bash
+ur things device-flow rule get-list --page=1 --size=20 --enabled=true --json
+ur things device-flow target get-list --page=1 --size=20 --type=mqtt --json
+ur things device-flow rule debug-run --body-file /tmp/debug.json --json
+ur things device-flow monitor get-runs --rule-id=601 --from=1796221928000 --to=1796225528000 --status=failed --page=1 --size=20 --json
+```
+
+所有设备流转命令支持 `--body-file <file|->`，`-` 表示 stdin 完整请求体，不能同时传业务 flag。简单参数按接口使用 `--rule-id`、`--target-id`、`--expected-revision`、`--page`、`--size`、`--name`、`--description`、`--keyword`、`--type`、`--enabled=true|false`、`--project-id`、`--area-id`、`--timeout-ms`、`--from`、`--to`、`--action-id`、`--status`、`--failure-code`。分页默认 1/20、上限 200；from/to 是 Unix 毫秒。
+
+凭证只通过安全 stdin 写入请求体；详情不返回密钥。目标认证模式按协议选择：HTTP 为 none/basic/bearer/header，MQTT 可匿名或使用账号密码，数据库必须使用账号密码；明文传输/认证需要对应 riskAck 确认。规则更新、启停、删除和目标更新/删除均使用 expectedRevision；update 返回的新 revision 才能用于下一步。debug-run 永远是 dry-run，target test 只测连接。启用规则、修改目标地址或扩大来源范围前需用户授权。`ur api` 通用调用不要加 `--json`。准确的来源路径、模板语法、映射和响应字段见[设备流转指南](../ur-iot/references/device-flow.md)。
+
 ## Schema 与补全
 
 ```bash

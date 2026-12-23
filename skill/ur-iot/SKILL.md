@@ -1,6 +1,6 @@
 ---
 name: ur-iot
-description: "ur-iot — 联犀 SaaS 平台物联网总览。覆盖设备管理、产品管理、项目管理、场景联动、OTA升级、数据流转、告警管理。triggers: 物联网, IoT, 设备管理, 产品管理, 项目管理, 场景联动, OTA升级, 物模型, 协议网关"
+description: "ur-iot — 联犀 SaaS 平台物联网总览。覆盖设备管理、产品管理、项目管理、场景联动、OTA升级、数据流转、告警管理。triggers: 物联网, IoT, 设备管理, 产品管理, 项目管理, 场景联动, 设备流转, 设备消息转发, OTA升级, 物模型, 协议网关"
 metadata:
   hermes:
     tags: [iot, device, product, project, ota, protocol, thing-model]
@@ -26,6 +26,7 @@ metadata:
 | **设备管理** | 设备CRUD、状态查询、属性控制、批量操作、网关拓扑、设备分享 | `ur-device` | `ur things device` |
 | **设备调试** | 日志查询（属性/事件/命令/上下线/诊断/SDK）、实时调试 | `ur-device-debug` | `ur things device log` |
 | **设备分析** | 属性历史查询、趋势分析、聚合统计 | `ur-device-analytics` | `ur things device log property` |
+| **设备流转** | 按设备/告警/视觉事件筛选并转发到 HTTP、MQTT 或数据库；含 dry-run 与运行监控 | [设备流转指南](references/device-flow.md) | `ur things device-flow {rule,target,monitor}` |
 | **产品管理** | 产品CRUD、物模型、品类管理、OTA升级包 | `ur-product` | `ur things product` |
 | **项目管理** | 项目/区域/分组CRUD、设备分配、数据权限 | `ur-project` | `ur things project` |
 | **场景联动** | 场景规则编排（if/when/then）、手动触发、执行日志 | `scene-linkage` | `ur things scene` |
@@ -184,6 +185,7 @@ ur alarm event deal --id <eventID> --action acked
 ## 组内技能导航
 
 - [ur-device](ur-device/SKILL.md)
+- [设备流转](references/device-flow.md)
 - [ur-product](ur-product/SKILL.md)
 - [ur-project](ur-project/SKILL.md)
 - [device-firmware](device-firmware/SKILL.md)

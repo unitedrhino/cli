@@ -42,6 +42,10 @@ func resolveApp(args []string) (config.CLIApp, []string) {
 			}
 		}
 	}
+	// 设备流转使用物联网应用授权，显式 --app 和 UR_APP 仍优先。
+	if app == "" && len(filtered) >= 2 && filtered[0] == "things" && filtered[1] == "device-flow" {
+		app = config.AppIoT
+	}
 	if app == "" {
 		app = config.AppOrgManage
 	}

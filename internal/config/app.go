@@ -304,6 +304,37 @@ func iotFeatures() []Feature {
 			},
 		},
 		{
+			Name:        "设备流转",
+			Description: "筛选设备与告警消息，管理外部接收方和投递结果",
+			Authority:   []string{"admin"},
+			SubFeatures: []Feature{
+				{Name: "流转规则", Description: "管理规则、启停与样例调试", APIs: []string{
+					"/api/v1/things/device-flow/rule/create",
+					"/api/v1/things/device-flow/rule/get-one",
+					"/api/v1/things/device-flow/rule/get-list",
+					"/api/v1/things/device-flow/rule/update",
+					"/api/v1/things/device-flow/rule/start",
+					"/api/v1/things/device-flow/rule/stop",
+					"/api/v1/things/device-flow/rule/delete",
+					"/api/v1/things/device-flow/rule/debug-run",
+					"/api/v1/things/device-flow/rule/get-debug-history",
+				}},
+				{Name: "接收方管理", Description: "配置连接、核对引用与测试连接", APIs: []string{
+					"/api/v1/things/device-flow/target/create",
+					"/api/v1/things/device-flow/target/get-one",
+					"/api/v1/things/device-flow/target/get-list",
+					"/api/v1/things/device-flow/target/get-references",
+					"/api/v1/things/device-flow/target/test",
+					"/api/v1/things/device-flow/target/update",
+					"/api/v1/things/device-flow/target/delete",
+				}},
+				{Name: "运行监控", Description: "查询时间区间汇总与采样记录", APIs: []string{
+					"/api/v1/things/device-flow/monitor/summary",
+					"/api/v1/things/device-flow/monitor/get-runs",
+				}},
+			},
+		},
+		{
 			Name:        "数据流转",
 			Description: "协议网关和协议脚本管理",
 			SubFeatures: []Feature{

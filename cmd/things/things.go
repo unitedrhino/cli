@@ -7,5 +7,5 @@ import "github.com/spf13/cobra"
 var ThingsCmd = &cobra.Command{
 	Use:   "things",
 	Short: "物联网服务命令",
-	Long:  `物联网相关操作：设备、物模型、场景联动、协议脚本、OTA、聚合查询等。`,
+	Long:  `物联网相关操作：设备、物模型、场景联动、设备流转、协议脚本、OTA、聚合查询等。`,
 }
